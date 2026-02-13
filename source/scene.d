@@ -1,13 +1,15 @@
 module scene;
 import std.file;
 import std.stdio;
-import std.algorithm : splitter, find;
+import std.algorithm;
 import std.format : formattedRead;
 import vec;
 import texture;
 import objects;
-import std.conv : to;
+import std.conv : to, parse;
+import std.array : array;
 import std.string;
+import std.range;
 
 struct Scene {
     fVec3 background;
@@ -98,7 +100,26 @@ void readPolyray(string filename, ref Scene scene) {
             break;
             case "object":
                 if (line.indexOf("polygon") != -1) {
-                    // TODO: handle polygon parsing
+                    uint vCount; 
+                    formattedRead(line, " object { polygon %d,", vCount);
+                    Polygon polygon = new Polygon();
+                    polygon.verts.reserve(vCount);
+                    auto polyParts = line
+                        .splitter!(c => c.among!('{', '}', '<', '>', ',', ' '))
+                        .map!strip
+                        .filter!(s => s.length > 0)
+                        .array;
+
+                    polyParts[0 .. $-1]
+                        .chunks(3)
+                        .each!(t => polygon.verts ~= fVec3(
+                            t[0].parse!float,
+                            t[1].parse!float,
+                            t[2].parse!float
+                        ));
+
+                    polygon.texture = polyParts[$ - 1];
+                    scene.objects ~= polygon;
                 } else {
                     Sphere sphere = new Sphere();
                     formattedRead(

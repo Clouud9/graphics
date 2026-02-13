@@ -11,7 +11,7 @@ enum kDegToRad = 3.14159265358979323846f / 180.0f;
 
 void main() {
     Scene scene;
-    readPolyray("data/balls3-color.pi", scene);
+    readPolyray("data/gears.pi", scene);
     StopWatch sw;
     sw.start();
 

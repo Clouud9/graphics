@@ -95,6 +95,20 @@ struct Vec(T, size_t N) {
         return r;
     }
 
+    Vec opBinary(string op : "*")(float s) const {
+        Vec r;
+        static foreach (i; 0 .. N)
+            r[i] = this[i] * s;
+        return r;
+    }
+
+    Vec opBinaryRight(string op : "*")(float rhs) const {
+        Vec r;
+        static foreach (i; 0 .. N)
+            r[i] = rhs * this[i];
+        return r;
+    }
+
     Vec opUnary(string op)() if (op == "-") {
         Vec r;
         static foreach (i; 0 .. N)
@@ -190,47 +204,11 @@ Vec!(ubyte, N) bVec(size_t N)(Vec!(float, N) v) {
 }
 
 //
-// Swizzling for float vectors (GLSL-style x,y,z,w)
-//
-
-@property float x(fVec2 v) {
-    return v.data[0];
-}
-
-@property float y(fVec2 v) {
-    return v.data[1];
-}
-
-@property float x(fVec3 v) {
-    return v.data[0];
-}
-
-@property float y(fVec3 v) {
-    return v.data[1];
-}
-
-@property float z(fVec3 v) {
-    return v.data[2];
-}
-
-@property float x(fVec4 v) {
-    return v.data[0];
-}
-
-@property float y(fVec4 v) {
-    return v.data[1];
-}
-
-@property float z(fVec4 v) {
-    return v.data[2];
-}
-
-@property float w(fVec4 v) {
-    return v.data[3];
-}
-
-// A couple of common swizzles as examples.
+// Multi-component swizzles as examples (read-only).
 // Full GLSL-style swizzling is possible but gets combinatorial fast.
+// Single-component swizzles (x, y, z, w) are defined as member properties
+// in the struct and support both reading and assignment.
+//
 
 @property fVec2 xy(fVec3 v) {
     return fVec2(v[0], v[1]);
