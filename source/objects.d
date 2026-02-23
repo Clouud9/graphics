@@ -17,9 +17,13 @@ abstract class Obj {
 
 final class Polygon : Obj {
     fVec3[] verts;
+    bool computed_normal = false;
+    bool computed_axis = false;
+    fVec3 normal;
+    fVec2[] verts_2d;
+    uint ax_0 = 0, ax_1 = 1;
 
-    override bool intersect(in Ray ray, out double hit) {
-        hit = -1;
+    bool precompute_normal() {
         if (verts.length < 3) return false;
 
         auto v0 = verts[0], v1 = verts[1], v2 = verts[2];
@@ -30,19 +34,14 @@ final class Polygon : Obj {
         double nlen2 = dot(nvec, nvec);
         if (nlen2 < EPSILON * EPSILON) return false;
 
-        auto normal = normalize(nvec);
-        double denom = dot(normal, ray.d);
-        if (denom.isClose(0.0)) return false;
+        this.normal = normalize(nvec);
 
-        float t = dot(normal, v0 - ray.e) / denom;
-        if (t < 0.0 || t.isClose(0.0)) return false;
+        computed_normal = true;
+        return true;
+    }
 
-        auto p = ray.e + (t * ray.d);
-
+    bool precompute_axis() {
         double abs_x = abs(normal.x), abs_y = abs(normal.y), abs_z = abs(normal.z);
-
-        fVec2[] verts_2d;
-        uint ax_0 = 0, ax_1 = 1;
 
         if (abs_x > abs_y && abs_x > abs_z) {
             // Drop X, use YZ plane
@@ -58,11 +57,32 @@ final class Polygon : Obj {
             ax_1 = 1;
         }
 
-        fVec2 p_2d = fVec2(p[ax_0], p[ax_1]);
         verts_2d.reserve(verts.length);
         foreach (v; verts) {
             verts_2d ~= fVec2(v[ax_0], v[ax_1]);
         }
+
+        computed_axis = true;
+        return true;
+    }
+
+    override bool intersect(in Ray ray, out double hit) {
+        hit = -1;
+        if (verts.length < 3) return false;
+
+        if (!computed_normal) precompute_normal();
+        
+        double denom = dot(this.normal, ray.d);
+        if (denom.isClose(0.0)) return false;
+
+        float t = dot(this.normal, verts[0] - ray.e) / denom;
+        if (t < 0.0 || t.isClose(0.0)) return false;
+
+        auto p = ray.e + (t * ray.d);
+
+        if (!computed_axis) precompute_axis();
+
+        fVec2 p_2d = fVec2(p[ax_0], p[ax_1]);
 
         bool inside = false;
         size_t n = verts_2d.length;
@@ -114,7 +134,7 @@ final class Sphere : Obj {
         auto t1 = -b - disc_sqrt;
 
         // Find smallest t
-        double t_hit = (t0 > 0.0) ? t0 : ((t1 > 0.0) ? t1 : -1.0);
+        double t_hit = (t1 > 0.0) ? t1 : ((t0 > 0.0) ? t0 : -1.0);
         if (t_hit > 0.0) {
             hit = t_hit;
             return true;
