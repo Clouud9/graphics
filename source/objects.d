@@ -5,6 +5,11 @@ import std.math;
 
 enum EPSILON = 1e-6f;
 
+struct Light {
+    fVec3 color;
+    fVec3 point;
+}
+
 struct Ray {
     fVec3 e;
     fVec3 d;
@@ -12,7 +17,8 @@ struct Ray {
 
 abstract class Obj {
     string texture;
-    abstract bool intersect(in Ray ray, out double hit);
+    abstract bool intersect(in Ray ray, out float hit);
+    abstract @property fVec3 surface_normal(in fVec3 point); 
 }
 
 final class Polygon : Obj {
@@ -22,6 +28,11 @@ final class Polygon : Obj {
     fVec3 normal;
     fVec2[] verts_2d;
     uint ax_0 = 0, ax_1 = 1;
+
+    override @property fVec3 surface_normal(in fVec3 point) {
+        if (!computed_normal) precompute_normal();
+        return normal;
+    }
 
     bool precompute_normal() {
         if (verts.length < 3) return false;
@@ -66,7 +77,7 @@ final class Polygon : Obj {
         return true;
     }
 
-    override bool intersect(in Ray ray, out double hit) {
+    override bool intersect(in Ray ray, out float hit) {
         hit = -1;
         if (verts.length < 3) return false;
 
@@ -117,7 +128,11 @@ final class Sphere : Obj {
     fVec3 origin;
     float r;
 
-    override bool intersect(in Ray ray, out double hit) {
+    override @property fVec3 surface_normal(in fVec3 point) {
+        return normalize(point - origin);
+    }
+
+    override bool intersect(in Ray ray, out float hit) {
         auto c = this.origin;
         hit = -1;
 

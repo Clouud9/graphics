@@ -6,7 +6,7 @@
     "dependencies": {
         "intel-intrinsics": "~>1.14.0"
     },
-    "buildOptions": ["debugMode", "debugInfoC"],
+    "buildOptions": ["debugInfoC"],
     "description": "Graphics Experiments based on school work",
     "license": "BSL-1.0",
     "name": "graphics"

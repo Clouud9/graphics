@@ -20,6 +20,7 @@ struct Scene {
     uint[2] res;
     Texture[string] textures;
     Obj[] objects;
+    Light[] lights;
 }
 
 void readPolyray(string filename, ref Scene scene) {
@@ -86,15 +87,32 @@ void readPolyray(string filename, ref Scene scene) {
 
                 file.readln();
                 file.readln();
-                file.readln();
-                line = file.readln();
-                formattedRead(
-                    line, " diffuse <%f, %f, %f>, %f",
-                    text.diffuse_trio.x,
-                    text.diffuse_trio.y,
-                    text.diffuse_trio.z,
-                    text.scale
-                );
+
+                while ((line = file.readln()).indexOf("}") == -1) {
+                    if (line.indexOf("ambient") != -1) {
+                        formattedRead(
+                            line, " ambient <%f, %f, %f>, %f",
+                            text.ambV.x,
+                            text.ambV.y,
+                            text.ambV.z,
+                            text.ambS
+                        );
+                    } else if (line.indexOf("diffuse") != -1) {
+                        formattedRead(
+                            line, " diffuse <%f, %f, %f>, %f",
+                            text.diffV.x,
+                            text.diffV.y,
+                            text.diffV.z,
+                            text.diffS
+                        );
+                    } else if (line.indexOf("specular") != -1) {
+                        formattedRead(line, " specular white, %f", text.specl);
+                    } else if (line.indexOf("microfacet") != -1) {
+                        formattedRead(line, " microfacet Phong %f", text.mcrfacet);
+                    } else if (line.indexOf("reflection") != -1) {
+                        formattedRead(line, " reflection white, %f", text.refl);
+                    }
+                }
 
                 scene.textures[name.strip()] = text;
             break;
@@ -124,15 +142,23 @@ void readPolyray(string filename, ref Scene scene) {
                     Sphere sphere = new Sphere();
                     formattedRead(
                         line, " object { sphere <%f, %f, %f>, %f %s }",
-                        sphere.origin.x,
-                        sphere.origin.y,
-                        sphere.origin.z,
+                        sphere.origin.x, sphere.origin.y, sphere.origin.z,
                         sphere.r,
                         sphere.texture
                     );
 
                     scene.objects ~= sphere;
                 }
+            break;
+            case "light":
+                Light l;
+                formattedRead(
+                    line, " light <%f, %f, %f>, <%f, %f, %f>", 
+                    l.color.x, l.color.y, l.color.z,
+                    l.point.x, l.point.y, l.point.z
+                );
+                
+                scene.lights ~= l;
             break;
             default:
         } 

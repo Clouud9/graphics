@@ -1,6 +1,7 @@
 module vec;
 
 import std.math : sqrt, pow;
+import std.traits;
 
 /// Generic N-dimensional vector
 struct Vec(T, size_t N) {
@@ -71,6 +72,29 @@ struct Vec(T, size_t N) {
         static foreach (i; 0 .. N)
             mixin("r[i] = this[i] " ~ op ~ " rhs[i];");
         return r;
+    }
+
+    /// Compound assignment with a float scalar (for non-float Vec types, e.g. scaling)
+    ref Vec opOpAssign(string op : "*")(float s) {
+        static foreach (i; 0 .. N)
+            data[i] = cast(T)(data[i] * s);
+        return this;
+    }
+
+    /// Compound assignment with a scalar: v += s, v -= s, v *= s, v /= s
+    ref Vec opOpAssign(string op)(T s)
+    if (op == "+" || op == "-" || op == "*" || op == "/") {
+        static foreach (i; 0 .. N)
+            mixin("data[i] " ~ op ~ "= s;");
+        return this;
+    }
+
+    /// Compound assignment with another vector: v += u, v -= u, v *= u, v /= u
+    ref Vec opOpAssign(string op)(Vec rhs)
+    if (op == "+" || op == "-" || op == "*" || op == "/") {
+        static foreach (i; 0 .. N)
+            mixin("data[i] " ~ op ~ "= rhs[i];");
+        return this;
     }
 
     Vec opBinary(string op)(Vec rhs) const
@@ -165,15 +189,32 @@ Vec!(T, N) clamp(T, size_t N)(Vec!(T, N) v, T minVal, T maxVal) {
     return r;
 }
 
+// Floating‑point version
+T clamp_dot(T, size_t N)(Vec!(T, N) v1, Vec!(T, N) v2, T min = 0, T max = 1)
+if (isFloatingPoint!T) 
+{   
+    static import std.algorithm;
+    return std.algorithm.clamp(dot(v1, v2), min, max);
+}
+
+// Integer version
+T clamp_dot(T, size_t N)(Vec!(T, N) v1, Vec!(T, N) v2, T min = 0, T max = 1)
+if (isIntegral!T)
+{
+    static import std.algorithm;
+    return std.algorithm.clamp(dot(v1, v2), min, max);
+}
+
 Vec!(T, N) mix(T, size_t N)(Vec!(T, N) a, Vec!(T, N) b, T t) {
     // GLSL mix: a*(1-t) + b*t
     return a * (cast(T) 1 - t) + b * t;
 }
 
-Vec!(T, N) powVec(T, size_t N)(Vec!(T, N) v, T e) {
+Vec!(T, N) pow(T, size_t N)(Vec!(T, N) v, T e) {
+    static import std.math;
     Vec!(T, N) r;
     static foreach (i; 0 .. N)
-        r[i] = pow(v[i], e);
+        r[i] = std.math.pow(v[i], e);
     return r;
 }
 
