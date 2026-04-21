@@ -6,6 +6,21 @@
     "dependencies": {
         "intel-intrinsics": "~>1.14.0"
     },
+    "configurations": [
+        {
+            "name": "raytracer",
+            "targetType": "executable",
+            "mainSourceFile": "source/raytracer.d",
+            "excludedSourceFiles": ["source/dxt.d"]
+        },
+        {
+            "name": "dxt",
+            "targetType": "executable",
+            "mainSourceFile": "source/dxt.d",
+            "excludedSourceFiles": ["source/raytracer.d"],
+            "sourceFiles": ["source/*.c"]
+        }
+    ],
     "buildOptions": ["debugInfoC"],
     "description": "Graphics Experiments based on school work",
     "license": "BSL-1.0",
