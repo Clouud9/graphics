@@ -14,5 +14,5 @@ graphics-test-*
 *.o
 *.obj
 *.lst
-*.ppm
+out/
 .vscode/
