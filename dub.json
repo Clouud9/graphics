@@ -21,6 +21,7 @@
             "sourceFiles": ["source/*.c"]
         }
     ],
+    "dflags": ["-preview=bitfields"],
     "buildOptions": ["debugInfoC"],
     "description": "Graphics Experiments based on school work",
     "license": "BSL-1.0",
